@@ -1,1 +1,109 @@
 # ReviewShield
+
+**Detecting Coordinated Fake-Review Campaigns**
+
+A C++ Data Structures and Algorithms semester project. ReviewShield analyses reviewer behaviour and relationships (not review text) to find groups of reviewers who may be coordinating to inflate or deflate a business's rating.
+
+> A flagged group is a **suspicious pattern, not proof of fraud**.
+
+## What it does
+
+Given reviews (reviewer, business, rating, timestamp), ReviewShield:
+
+1. Builds a bipartite graph of reviewers and businesses.
+2. Finds reviewers who repeatedly review the same businesses (Jaccard similarity).
+3. Groups them into candidate groups (DSU / BFS / DFS).
+4. Checks rating similarity and posting-time closeness within each group (sliding window).
+5. Gives each group a suspicion score, ranks the groups, and explains why each was flagged.
+6. Shows the results in a C++ GUI.
+
+## Data structures and algorithms
+
+| Data structure / algorithm | Purpose |
+|---|---|
+| `unordered_map` | Fast ID lookup, string-to-integer mapping |
+| Adjacency lists (sets) | Bipartite reviewer–business graph |
+| Jaccard similarity | Overlap between two reviewers' business sets |
+| Sliding window | Reviews posted close together in time |
+| BFS / DFS | Explore connected reviewer groups |
+| DSU (disjoint set union) | Connected components |
+| Sorting / min-heap | Rank groups, keep top-k |
+
+## Dataset
+
+- **Real data:** `data/reviewshield_clean.csv`, a subset of the [Yelp Open Dataset](https://business.yelp.com/data/resources/open-dataset/): 200 businesses, 15,595 reviewers, 18,640 reviews (2005-06-27 to 2022-01-19). Repeat reviews of the same business by the same user were removed (latest kept).
+- **Synthetic data:** `data/synthetic_rings.csv`, planted coordinated groups produced by `tools/ring_generator.cpp`, with ground truth in `data/ground_truth.csv`. Synthetic data is always kept separate from real data and labelled as synthetic.
+
+CSV columns: `review_id, user_id, business_id, stars, review_date` (`YYYY-MM-DD HH:MM:SS`).
+
+**Limitations**
+- The Yelp Open Dataset has no fraud labels, so no real review is claimed to be fake.
+- The real data has almost no same-day review bursts, so timing detection is evaluated mainly on synthetic rings.
+- Natural co-reviewing does not imply coordination.
+- Detection quality (precision, recall) is measured against synthetic rings only.
+
+The raw Yelp JSON files and the SQLite database are **not** in this repository.
+
+## Repository structure
+
+```
+ReviewShield/
+├── data/        reviewshield_clean.csv, synthetic_rings.csv, ground_truth.csv
+├── tools/       ring_generator.cpp
+├── src/         C++ source (loader, graph, similarity, grouping, scoring, GUI)
+├── include/     shared headers (Review, CandidateGroup, SuspiciousGroup)
+├── tests/       test programs and small test CSVs
+├── docs/        project context document, design notes, report drafts
+├── .gitignore
+└── README.md
+```
+
+## Build and run
+
+> The build system is not set up yet. This section will be filled in as the code is added.
+
+```
+# planned
+g++ -std=c++17 -O2 tools/ring_generator.cpp -o build/ring_generator
+./build/ring_generator --seed 42 --rings 8
+```
+
+## Project status
+
+| Step | Status |
+|---|---|
+| Dataset extraction and duplicate cleaning | Done |
+| Synthetic ring generator | Next |
+| CSV loader, bipartite graph | Not started |
+| Jaccard, edges, DSU / BFS / DFS, candidate groups | Not started |
+| Sliding window, scoring, ranking | Not started |
+| Evaluation (precision, recall, false positives) | Not started |
+| GUI | Not started |
+
+## Team and work split
+
+| Person | Responsibility |
+|---|---|
+| Saleha Eman | First half: repo setup, ring generator, CSV loader, graph, Jaccard, DSU / BFS / DFS, candidate groups |
+| Warisha Irshad | Second half: sliding window, scoring and ranking, evaluation, GUI, testing, final documentation |
+
+Full context, decisions and roadmap: [`docs/ReviewShield_Project_Context.docx`](docs/ReviewShield_Project_Context.docx).
+
+## Git workflow
+
+- `main` always builds and works. Nobody commits directly to it.
+- One branch per task: `feature/<task>` (for example `feature/csv-loader`).
+- Every branch is merged through a pull request reviewed by the other team member.
+- Small commits with clear messages.
+- Milestone tags: `v0.1-engine` (first half handed over), `v1.0` (final demo).
+
+## References
+
+- Yelp Open Dataset: https://business.yelp.com/data/resources/open-dataset/
+- Mukherjee, Liu, Glance. *Spotting Fake Reviewer Groups in Consumer Reviews.* WWW 2012.
+- Rayana, Akoglu. *Collective Opinion Spam Detection: Bridging Review Networks and Metadata.* KDD 2015.
+- Hussain et al. *Spammer group detection and diversification of customers' reviews.* PeerJ Computer Science, 2021.
+
+## License and data use
+
+Academic project. The dataset is derived from the Yelp Open Dataset and is used under its educational and academic terms. Do not redistribute the data outside the course.
