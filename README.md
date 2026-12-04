@@ -60,21 +60,40 @@ ReviewShield/
 
 ## Build and run
 
-> The build system is not set up yet. This section will be filled in as the code is added.
+ReviewShield is being developed in C++17. The project currently includes a synthetic ring generator for creating test data.
 
+### Prerequisites
+- A C++ compiler supporting C++17 (e.g., GCC / MinGW).
+- A terminal opened in the project root directory.
+
+### Build the synthetic ring generator
+
+```bash
+g++ -std=c++17 -O2 tools/ring_generator.cpp -o build/ring_generator.exe
 ```
-# planned
-g++ -std=c++17 -O2 tools/ring_generator.cpp -o build/ring_generator
-./build/ring_generator --seed 42 --rings 8
+
+### Run the generator
+
+```bash
+.\build\ring_generator.exe --seed 42
 ```
+
+The generator reads the cleaned review dataset and produces:
+
+- `data/synthetic_rings.csv` — review data containing the generated synthetic rings.
+- `data/ground_truth.csv` — ground-truth labels for evaluating detection results.
+
+The seed can be changed to generate a different set of synthetic rings while keeping results reproducible for the same seed.
+
+**Note:** The CSV loader and review-ring detection components are still under development.
 
 ## Project status
 
 | Step | Status |
 |---|---|
 | Dataset extraction and duplicate cleaning | Done |
-| Synthetic ring generator | Next |
-| CSV loader, bipartite graph | Not started |
+| Synthetic ring generator | Done |
+| CSV loader, bipartite graph | Next |
 | Jaccard, edges, DSU / BFS / DFS, candidate groups | Not started |
 | Sliding window, scoring, ranking | Not started |
 | Evaluation (precision, recall, false positives) | Not started |
