@@ -1,3 +1,4 @@
+
 # Prerequisites
 *.d
 
@@ -60,16 +61,21 @@ compile_commands.json
 # vcpkg
 vcpkg_installed/
 
-# debug information files
+# Debug information files
 *.dwo
 
-# test output & cache
+# Test output & cache
 Testing/
 .cache/
 
-build/
+# IDE settings
 .vscode/
 .idea/
-*.json
+
+# Raw dataset files
+data/raw/*.json
+
+# Database files
 *.db
 *.sqlite
+
