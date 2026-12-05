@@ -12,7 +12,7 @@ Given reviews (reviewer, business, rating, timestamp), ReviewShield:
 
 1. Builds a bipartite graph of reviewers and businesses.
 2. Finds reviewers who repeatedly review the same businesses (Jaccard similarity).
-3. Groups them into candidate groups (DSU / BFS / DFS).
+3. Groups them into candidate groups (DSU / BFS).
 4. Checks rating similarity and posting-time closeness within each group (sliding window).
 5. Gives each group a suspicion score, ranks the groups, and explains why each was flagged.
 6. Shows the results in a C++ GUI.
@@ -25,7 +25,7 @@ Given reviews (reviewer, business, rating, timestamp), ReviewShield:
 | Adjacency lists (sets) | Bipartite reviewer–business graph |
 | Jaccard similarity | Overlap between two reviewers' business sets |
 | Sliding window | Reviews posted close together in time |
-| BFS / DFS | Explore connected reviewer groups |
+| BFS | Explore connected reviewer groups (DFS is optional and not implemented) |
 | DSU (disjoint set union) | Connected components |
 | Sorting / min-heap | Rank groups, keep top-k |
 
@@ -115,7 +115,7 @@ The threshold sweep (`src/threshold_sweep_main.cpp`) reproduces the evidence for
 | Dataset extraction and duplicate cleaning | Done |
 | Synthetic ring generator | Done |
 | CSV loader, bipartite graph | Done |
-| Jaccard, edges, DSU / BFS / DFS, candidate groups | Done (default minJaccard 0.7) |
+| Jaccard, edges, DSU / BFS, candidate groups | Done (default minJaccard 0.7; DSU and BFS, no DFS) |
 | Sliding window, scoring, ranking | Not started |
 | Evaluation (precision, recall, false positives) | Not started |
 | GUI | Not started |
@@ -124,7 +124,7 @@ The threshold sweep (`src/threshold_sweep_main.cpp`) reproduces the evidence for
 
 | Person | Responsibility |
 |---|---|
-| Saleha Eman | First half: repo setup, ring generator, CSV loader, graph, Jaccard, DSU / BFS / DFS, candidate groups |
+| Saleha Eman | First half: repo setup, ring generator, CSV loader, graph, Jaccard, DSU / BFS, candidate groups |
 | Warisha Irshad | Second half: sliding window, scoring and ranking, evaluation, GUI, testing, final documentation |
 
 Full context, decisions and roadmap: [`docs/ReviewShield_Project_Context.docx`](docs/ReviewShield_Project_Context.docx).
