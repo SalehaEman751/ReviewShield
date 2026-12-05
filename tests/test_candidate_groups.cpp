@@ -59,7 +59,7 @@ int main() {
         R("D", "Z1"), R("D", "Z2"),
         R("E", "Z1"), R("E", "Z2"),
         R("F", "W1"), R("G", "W1")});
-    std::vector<ReviewerEdge> edges = findEdges(g);
+    std::vector<ReviewerEdge> edges = findEdges(g, 2, 0.0);
     CHECK(edges.size() == 3);
 
     std::vector<CandidateGroup> dsu = findCandidateGroups(g, edges);
