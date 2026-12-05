@@ -85,7 +85,28 @@ The generator reads the cleaned review dataset and produces:
 
 The seed can be changed to generate a different set of synthetic rings while keeping results reproducible for the same seed.
 
-**Note:** The CSV loader and review-ring detection components are still under development.
+**Note:** The first-half engine (loader, graph, Jaccard edges, candidate groups, export) is complete. Scoring, evaluation and the GUI are still under development.
+
+### Build and run the first-half engine
+
+Run from the project root. Tests print `All tests passed.`
+
+```bash
+g++ -std=c++17 -Wall -Wextra -Iinclude tests/test_csv_loader.cpp src/csv_loader.cpp -o build/test_csv_loader.exe
+g++ -std=c++17 -Wall -Wextra -Iinclude tests/test_bipartite_graph.cpp src/bipartite_graph.cpp -o build/test_bipartite_graph.exe
+g++ -std=c++17 -Wall -Wextra -Iinclude tests/test_jaccard_edges.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp -o build/test_jaccard_edges.exe
+g++ -std=c++17 -Wall -Wextra -Iinclude tests/test_candidate_groups.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp -o build/test_candidate_groups.exe
+```
+
+Export candidate groups (real and synthetic are always separate runs; optional third argument sets minJaccard, default 0.7):
+
+```bash
+g++ -std=c++17 -Wall -Wextra -Iinclude src/export_groups_main.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/export_groups.exe
+.\build\export_groups.exe data/reviewshield_clean.csv data/candidate_groups_real
+.\build\export_groups.exe data/synthetic_rings.csv data/candidate_groups_synthetic
+```
+
+The threshold sweep (`src/threshold_sweep_main.cpp`) reproduces the evidence for the 0.7 default. Algorithms and complexity: `docs/design_note_candidate_groups.md`. Candidate groups are suspicious patterns, not proof of fraud.
 
 ## Project status
 
@@ -93,8 +114,8 @@ The seed can be changed to generate a different set of synthetic rings while kee
 |---|---|
 | Dataset extraction and duplicate cleaning | Done |
 | Synthetic ring generator | Done |
-| CSV loader, bipartite graph | Next |
-| Jaccard, edges, DSU / BFS / DFS, candidate groups | Not started |
+| CSV loader, bipartite graph | Done |
+| Jaccard, edges, DSU / BFS / DFS, candidate groups | Done (default minJaccard 0.7) |
 | Sliding window, scoring, ranking | Not started |
 | Evaluation (precision, recall, false positives) | Not started |
 | GUI | Not started |
