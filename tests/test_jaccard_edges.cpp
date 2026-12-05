@@ -44,7 +44,7 @@ int main() {
         R("U4", "B1"), R("U4", "B2"), R("U4", "B3"),
         R("U5", "B9")});
 
-    std::vector<ReviewerEdge> e = findEdges(g);  // defaults: shared >= 2, jaccard >= 0
+    std::vector<ReviewerEdge> e = findEdges(g, 2, 0.0);  // shared >= 2, no Jaccard cutoff
     CHECK(e.size() == 3);  // U1-U3 shares only 1 business -> no edge; U5 is alone
     if (e.size() == 3) {
         CHECK(e[0].a == 0 && e[0].b == 1 && e[0].shared == 2 && near(e[0].jaccard, 2.0 / 3.0));
@@ -57,17 +57,22 @@ int main() {
     CHECK(strict.size() == 1);
     if (strict.size() == 1) CHECK(strict[0].a == 0 && strict[0].b == 3);
 
+    // The default cutoff (0.7) drops the two 2/3 pairs and keeps the identical pair.
+    CHECK(near(kDefaultMinJaccard, 0.7));
+    CHECK(findEdges(g).size() == 1);
+    CHECK(findEdges(g, 2, 0.0).size() == 3);
+
     // Stricter shared rule keeps only the pair sharing 3.
-    std::vector<ReviewerEdge> three = findEdges(g, 3);
+    std::vector<ReviewerEdge> three = findEdges(g, 3, 0.0);
     CHECK(three.size() == 1);
 
     // minShared = 1 also links the single-shared pairs (U1-U3, U2-U3, U3-U4 added).
-    CHECK(findEdges(g, 1).size() == 6);
+    CHECK(findEdges(g, 1, 0.0).size() == 6);
 
     // --- list order opposite to ID order must still give a < b ---
     // Q is seen first (ID 0), but P comes first in B1's reviewer list.
     BipartiteGraph h = buildGraph({R("Q", "B9"), R("P", "B1"), R("Q", "B1"), R("P", "B2"), R("Q", "B2")});
-    std::vector<ReviewerEdge> he = findEdges(h);
+    std::vector<ReviewerEdge> he = findEdges(h, 2, 0.0);
     CHECK(he.size() == 1);
     if (he.size() == 1) {
         CHECK(he[0].a == 0 && he[0].b == 1 && he[0].shared == 2);

@@ -21,7 +21,7 @@ int main(int argc, char **argv) {
         return 1;
     }
     BipartiteGraph g = buildGraph(lr.reviews);
-    std::vector<ReviewerEdge> edges = findEdges(g);
+    std::vector<ReviewerEdge> edges = findEdges(g, 2, 0.0);
 
     std::cout << "File: " << path << "\n";
     std::cout << "Rows read: " << lr.rowsRead << ", skipped: " << lr.rowsSkipped << "\n";
