@@ -1,0 +1,10 @@
+ring_id,user_id,business_id
+RING_01,S1,B1
+RING_01,S2,B1
+RING_01,S1,B2
+RING_01,S2,B2
+
+RING_02,S3,B3
+RING_02,S4,B3
+BAD,S9
+,S8,B1

@@ -38,7 +38,7 @@ CSV columns: `review_id, user_id, business_id, stars, review_date` (`YYYY-MM-DD 
 
 **Limitations**
 - The Yelp Open Dataset has no fraud labels, so no real review is claimed to be fake.
-- The real data has almost no same-day review bursts, so timing detection is evaluated mainly on synthetic rings.
+- Same-day reviews of the same business are common in the real data (489 business-days with more than one review, across 171 of the 200 businesses), but candidate-group members almost never post close together (7 of 301 groups at a 24 h window, on one business each). Timing detection is therefore evaluated mainly on synthetic rings.
 - Natural co-reviewing does not imply coordination.
 - Detection quality (precision, recall) is measured against synthetic rings only.
 
@@ -66,10 +66,14 @@ ReviewShield is being developed in C++17. The project currently includes a synth
 - A C++ compiler supporting C++17 (e.g., GCC / MinGW).
 - A terminal opened in the project root directory.
 
+**Why `-static`:** every build line below links statically. With MSYS2 UCRT g++ 14.2 run from Git Bash on Windows, linking without `-static` failed with `ld returned 116`; with `-static` all programs build and give the same results as on Linux. `-static` also works with g++ on Linux. It makes the `.exe` files larger but they no longer need the MinGW runtime DLLs on the PATH.
+
+**Shells:** the run lines use `.\build\name.exe` (PowerShell or cmd). In Git Bash, write `./build/name.exe` instead.
+
 ### Build the synthetic ring generator
 
 ```bash
-g++ -std=c++17 -O2 tools/ring_generator.cpp -o build/ring_generator.exe
+g++ -std=c++17 -static -O2 tools/ring_generator.cpp -o build/ring_generator.exe
 ```
 
 ### Run the generator
@@ -85,17 +89,17 @@ The generator reads the cleaned review dataset and produces:
 
 The seed can be changed to generate a different set of synthetic rings while keeping results reproducible for the same seed.
 
-**Note:** The first-half engine (loader, graph, Jaccard edges, candidate groups, export) is complete. Timing and rating signals, scoring and the ranked command-line output are in place. Evaluation and the GUI are still under development.
+**Note:** The first-half engine (loader, graph, Jaccard edges, candidate groups, export) is complete. Timing and rating signals, scoring, the ranked command-line output and the evaluation programs are in place. The GUI is still under development.
 
 ### Build and run the first-half engine
 
 Run from the project root. Tests print `All tests passed.`
 
 ```bash
-g++ -std=c++17 -Wall -Wextra -Iinclude tests/test_csv_loader.cpp src/csv_loader.cpp -o build/test_csv_loader.exe
-g++ -std=c++17 -Wall -Wextra -Iinclude tests/test_bipartite_graph.cpp src/bipartite_graph.cpp -o build/test_bipartite_graph.exe
-g++ -std=c++17 -Wall -Wextra -Iinclude tests/test_jaccard_edges.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp -o build/test_jaccard_edges.exe
-g++ -std=c++17 -Wall -Wextra -Iinclude tests/test_candidate_groups.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp -o build/test_candidate_groups.exe
+g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_csv_loader.cpp src/csv_loader.cpp -o build/test_csv_loader.exe
+g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_bipartite_graph.cpp src/bipartite_graph.cpp -o build/test_bipartite_graph.exe
+g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_jaccard_edges.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp -o build/test_jaccard_edges.exe
+g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_candidate_groups.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp -o build/test_candidate_groups.exe
 ```
 
 ### Build and run the timing, rating and scoring stage
@@ -103,15 +107,15 @@ g++ -std=c++17 -Wall -Wextra -Iinclude tests/test_candidate_groups.cpp src/candi
 Tests (print `All tests passed.`):
 
 ```bash
-g++ -std=c++17 -Wall -Wextra -Iinclude tests/test_group_signals.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp -o build/test_group_signals.exe
-g++ -std=c++17 -Wall -Wextra -Iinclude tests/test_scoring.cpp src/scoring.cpp -o build/test_scoring.exe
+g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_group_signals.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp -o build/test_group_signals.exe
+g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_scoring.cpp src/scoring.cpp -o build/test_scoring.exe
 ```
 
 Signal summary and ranked command-line output (real and synthetic are always separate runs). `signals_stats` takes optional window hours (default 24) and minJaccard; `rank_groups` takes optional top k (default 10), window hours and minJaccard:
 
 ```bash
-g++ -std=c++17 -Wall -Wextra -Iinclude src/signals_stats_main.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/signals_stats.exe
-g++ -std=c++17 -Wall -Wextra -Iinclude src/rank_groups_main.cpp src/scoring.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/rank_groups.exe
+g++ -std=c++17 -static -Wall -Wextra -Iinclude src/signals_stats_main.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/signals_stats.exe
+g++ -std=c++17 -static -Wall -Wextra -Iinclude src/rank_groups_main.cpp src/scoring.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/rank_groups.exe
 .\build\signals_stats.exe data/reviewshield_clean.csv 24
 .\build\rank_groups.exe data/reviewshield_clean.csv 10
 .\build\rank_groups.exe data/synthetic_rings.csv 10
@@ -119,10 +123,32 @@ g++ -std=c++17 -Wall -Wextra -Iinclude src/rank_groups_main.cpp src/scoring.cpp 
 
 Design, formula and measured results: `docs/design_note_signals.md`. A ranked group is a suspicious pattern, not proof of fraud.
 
+### Evaluation (Phase 5)
+
+Only the evaluation code reads `data/ground_truth.csv`. Results are always labelled: synthetic only, real only, or real plus planted synthetic rings (combined in memory; the files stay separate). Default flag threshold: score 60.
+
+```bash
+g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_evaluation.cpp src/evaluation.cpp -o build/test_evaluation.exe
+g++ -std=c++17 -static -Wall -Wextra -Iinclude src/evaluate_main.cpp src/evaluation.cpp src/scoring.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/evaluate.exe
+g++ -std=c++17 -static -O2 -Wall -Wextra -Iinclude src/benchmark_main.cpp src/scoring.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/benchmark.exe
+.\build\evaluate.exe synthetic data/synthetic_rings.csv data/ground_truth.csv
+.\build\evaluate.exe real data/reviewshield_clean.csv
+.\build\evaluate.exe planted data/reviewshield_clean.csv data/synthetic_rings.csv data/ground_truth.csv
+.\build\benchmark.exe data/reviewshield_clean.csv 11
+```
+
+Robustness over 10 generator seeds and harder ring settings (Git Bash; needs `build/ring_generator.exe` and `build/evaluate.exe`; writes only to `build/eval/`):
+
+```bash
+bash tools/evaluation_sweep.sh
+```
+
+Method, results and limitations: `docs/design_note_evaluation.md`. Flagged groups are suspicious patterns, not proof of fraud.
+
 Export candidate groups (real and synthetic are always separate runs; optional third argument sets minJaccard, default 0.7):
 
 ```bash
-g++ -std=c++17 -Wall -Wextra -Iinclude src/export_groups_main.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/export_groups.exe
+g++ -std=c++17 -static -Wall -Wextra -Iinclude src/export_groups_main.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/export_groups.exe
 .\build\export_groups.exe data/reviewshield_clean.csv data/candidate_groups_real
 .\build\export_groups.exe data/synthetic_rings.csv data/candidate_groups_synthetic
 ```
@@ -138,7 +164,7 @@ The threshold sweep (`src/threshold_sweep_main.cpp`) reproduces the evidence for
 | CSV loader, bipartite graph | Done |
 | Jaccard, edges, DSU / BFS, candidate groups | Done (default minJaccard 0.7; DSU and BFS, no DFS) |
 | Sliding window, scoring, ranking | Done (24 h window; initial weights, to be tuned; min-heap top-k) |
-| Evaluation (precision, recall, false positives) | Not started |
+| Evaluation (precision, recall, false positives, timing) | Done (synthetic and real reported separately) |
 | GUI | Not started |
 
 ## Team and work split
