@@ -51,6 +51,7 @@ ReviewShield/
 ├── data/        reviewshield_clean.csv, synthetic_rings.csv, ground_truth.csv
 ├── tools/       ring_generator.cpp
 ├── src/         C++ source (loader, graph, similarity, grouping, scoring, GUI)
+├── third_party/ Dear ImGui 1.90.1 (unmodified, MIT licence), used by the GUI
 ├── include/     shared headers (Review, CandidateGroup, SuspiciousGroup)
 ├── tests/       test programs and small test CSVs
 ├── docs/        project context document, design notes, report drafts
@@ -89,7 +90,7 @@ The generator reads the cleaned review dataset and produces:
 
 The seed can be changed to generate a different set of synthetic rings while keeping results reproducible for the same seed.
 
-**Note:** The first-half engine (loader, graph, Jaccard edges, candidate groups, export) is complete. Timing and rating signals, scoring, the ranked command-line output and the evaluation programs are in place. The GUI is still under development.
+**Note:** The first-half engine (loader, graph, Jaccard edges, candidate groups, export) is complete. Timing and rating signals, scoring, the ranked command-line output, the evaluation programs and the GUI (ranked table and detail view) are in place.
 
 ### Build and run the first-half engine
 
@@ -145,6 +146,26 @@ bash tools/evaluation_sweep.sh
 
 Method, results and limitations: `docs/design_note_evaluation.md`. Flagged groups are suspicious patterns, not proof of fraud.
 
+### GUI (Dear ImGui + GLFW + OpenGL 3)
+
+A ranked table of suspicious groups and a detail view for the selected group: score breakdown, reason, reviewers, and for each shared business the members' stars and dates. Real and synthetic data are loaded separately and labelled on screen.
+
+Dear ImGui is included in `third_party/imgui/`, so only GLFW has to be installed. One-time setup: open the **MSYS2 UCRT64** terminal (not Git Bash) and run:
+
+```bash
+pacman -S --needed mingw-w64-ucrt-x86_64-glfw
+```
+
+Then build from Git Bash in the project root (about 15 to 30 s, Dear ImGui is compiled in) and run:
+
+```bash
+g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_analysis_model.cpp src/analysis_model.cpp src/scoring.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/test_analysis_model.exe
+g++ -std=c++17 -static -Wall -Wextra -Iinclude -Ithird_party/imgui src/gui_main.cpp src/analysis_model.cpp src/scoring.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp third_party/imgui/imgui.cpp third_party/imgui/imgui_draw.cpp third_party/imgui/imgui_tables.cpp third_party/imgui/imgui_widgets.cpp third_party/imgui/backends/imgui_impl_glfw.cpp third_party/imgui/backends/imgui_impl_opengl3.cpp -o build/reviewshield_gui.exe -lglfw3 -lopengl32 -lgdi32
+./build/reviewshield_gui.exe
+```
+
+Run it from the project root (it opens `data/reviewshield_clean.csv` first). An optional argument opens another review CSV. On Linux, use `-lglfw -lGL` instead of `-lglfw3 -lopengl32 -lgdi32` and leave out `-static` (there is no static OpenGL library). Design: `docs/design_note_gui.md`.
+
 Export candidate groups (real and synthetic are always separate runs; optional third argument sets minJaccard, default 0.7):
 
 ```bash
@@ -165,7 +186,7 @@ The threshold sweep (`src/threshold_sweep_main.cpp`) reproduces the evidence for
 | Jaccard, edges, DSU / BFS, candidate groups | Done (default minJaccard 0.7; DSU and BFS, no DFS) |
 | Sliding window, scoring, ranking | Done (24 h window; initial weights, to be tuned; min-heap top-k) |
 | Evaluation (precision, recall, false positives, timing) | Done (synthetic and real reported separately) |
-| GUI | Not started |
+| GUI | Done (Dear ImGui: ranked table and detail view) |
 
 ## Team and work split
 
