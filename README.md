@@ -85,7 +85,7 @@ The generator reads the cleaned review dataset and produces:
 
 The seed can be changed to generate a different set of synthetic rings while keeping results reproducible for the same seed.
 
-**Note:** The first-half engine (loader, graph, Jaccard edges, candidate groups, export) is complete. Scoring, evaluation and the GUI are still under development.
+**Note:** The first-half engine (loader, graph, Jaccard edges, candidate groups, export) is complete. Timing and rating signals, scoring and the ranked command-line output are in place. Evaluation and the GUI are still under development.
 
 ### Build and run the first-half engine
 
@@ -97,6 +97,27 @@ g++ -std=c++17 -Wall -Wextra -Iinclude tests/test_bipartite_graph.cpp src/bipart
 g++ -std=c++17 -Wall -Wextra -Iinclude tests/test_jaccard_edges.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp -o build/test_jaccard_edges.exe
 g++ -std=c++17 -Wall -Wextra -Iinclude tests/test_candidate_groups.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp -o build/test_candidate_groups.exe
 ```
+
+### Build and run the timing, rating and scoring stage
+
+Tests (print `All tests passed.`):
+
+```bash
+g++ -std=c++17 -Wall -Wextra -Iinclude tests/test_group_signals.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp -o build/test_group_signals.exe
+g++ -std=c++17 -Wall -Wextra -Iinclude tests/test_scoring.cpp src/scoring.cpp -o build/test_scoring.exe
+```
+
+Signal summary and ranked command-line output (real and synthetic are always separate runs). `signals_stats` takes optional window hours (default 24) and minJaccard; `rank_groups` takes optional top k (default 10), window hours and minJaccard:
+
+```bash
+g++ -std=c++17 -Wall -Wextra -Iinclude src/signals_stats_main.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/signals_stats.exe
+g++ -std=c++17 -Wall -Wextra -Iinclude src/rank_groups_main.cpp src/scoring.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/rank_groups.exe
+.\build\signals_stats.exe data/reviewshield_clean.csv 24
+.\build\rank_groups.exe data/reviewshield_clean.csv 10
+.\build\rank_groups.exe data/synthetic_rings.csv 10
+```
+
+Design, formula and measured results: `docs/design_note_signals.md`. A ranked group is a suspicious pattern, not proof of fraud.
 
 Export candidate groups (real and synthetic are always separate runs; optional third argument sets minJaccard, default 0.7):
 
@@ -116,7 +137,7 @@ The threshold sweep (`src/threshold_sweep_main.cpp`) reproduces the evidence for
 | Synthetic ring generator | Done |
 | CSV loader, bipartite graph | Done |
 | Jaccard, edges, DSU / BFS, candidate groups | Done (default minJaccard 0.7; DSU and BFS, no DFS) |
-| Sliding window, scoring, ranking | Not started |
+| Sliding window, scoring, ranking | Done (24 h window; initial weights, to be tuned; min-heap top-k) |
 | Evaluation (precision, recall, false positives) | Not started |
 | GUI | Not started |
 
