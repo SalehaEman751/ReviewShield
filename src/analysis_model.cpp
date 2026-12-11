@@ -52,8 +52,11 @@ bool AnalysisModel::run(const std::string &path, DataKind kind, const RunParams 
     reviews_.clear();
     graph_ = BipartiteGraph();
 
-    if (params.windowHours < 0 || params.minJaccard < 0 || params.minJaccard > 1 || params.topK < 1) {
-        error_ = "Invalid settings (window hours >= 0, minJaccard 0 to 1, top k >= 1).";
+    // Written as !(ok) so that NaN values are rejected too. The window is capped
+    // at 100 years so that converting it to seconds cannot overflow.
+    if (!(params.windowHours >= 0.0 && params.windowHours <= 876000.0) ||
+        !(params.minJaccard >= 0.0 && params.minJaccard <= 1.0) || params.topK < 1) {
+        error_ = "Invalid settings (window 0 to 876000 hours, minJaccard 0 to 1, top k >= 1).";
         return false;
     }
     LoadResult lr = loadReviews(path);

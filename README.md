@@ -146,6 +146,15 @@ bash tools/evaluation_sweep.sh
 
 Method, results and limitations: `docs/design_note_evaluation.md`. Flagged groups are suspicious patterns, not proof of fraud.
 
+### Edge-case tests
+
+Whole-pipeline edge cases (empty and malformed files, CRLF and BOM, cliques, duplicates, boundary settings, ties). Run from the project root:
+
+```bash
+g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_edge_cases.cpp src/analysis_model.cpp src/evaluation.cpp src/scoring.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/test_edge_cases.exe
+./build/test_edge_cases.exe
+```
+
 ### GUI (Dear ImGui + GLFW + OpenGL 3)
 
 A ranked table of suspicious groups and a detail view for the selected group: score breakdown, reason, reviewers, and for each shared business the members' stars and dates. Real and synthetic data are loaded separately and labelled on screen.
@@ -187,6 +196,8 @@ The threshold sweep (`src/threshold_sweep_main.cpp`) reproduces the evidence for
 | Sliding window, scoring, ranking | Done (24 h window; initial weights, to be tuned; min-heap top-k) |
 | Evaluation (precision, recall, false positives, timing) | Done (synthetic and real reported separately) |
 | GUI | Done (Dear ImGui: ranked table and detail view) |
+| Edge-case tests, report, demo script | Done (`tests/test_edge_cases.cpp`, `docs/report.md`, `docs/demo_script.md`) |
+| v1.0 tag | Tagged after the finalisation pull request is merged |
 
 ## Team and work split
 
@@ -195,7 +206,7 @@ The threshold sweep (`src/threshold_sweep_main.cpp`) reproduces the evidence for
 | Saleha Eman | First half: repo setup, ring generator, CSV loader, graph, Jaccard, DSU / BFS, candidate groups |
 | Warisha Irshad | Second half: sliding window, scoring and ranking, evaluation, GUI, testing, final documentation |
 
-Full context, decisions and roadmap: [`docs/ReviewShield_Project_Context.docx`](docs/ReviewShield_Project_Context.docx).
+Full context, decisions and roadmap: [`docs/ReviewShield_Project_Context.docx`](docs/ReviewShield_Project_Context.docx). Report draft: [`docs/report.md`](docs/report.md). Demo script: [`docs/demo_script.md`](docs/demo_script.md).
 
 ## Git workflow
 

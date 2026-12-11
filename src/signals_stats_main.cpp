@@ -41,8 +41,8 @@ int main(int argc, char **argv) {
         std::cerr << "Bad number in arguments\n";
         return 1;
     }
-    if (windowHours < 0) {
-        std::cerr << "Window hours must be >= 0\n";
+    if (!(windowHours >= 0.0 && windowHours <= 876000.0)) {  // also rejects NaN; 100 years max
+        std::cerr << "Window hours must be 0 to 876000\n";
         return 1;
     }
     const int64_t windowSeconds = static_cast<int64_t>(windowHours * 3600.0);
