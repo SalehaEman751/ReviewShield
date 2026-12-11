@@ -58,8 +58,8 @@ int main(int argc, char **argv) {
         std::cerr << "Bad number in arguments\n";
         return 1;
     }
-    if (k < 1 || windowHours < 0) {
-        std::cerr << "top k must be >= 1 and window hours >= 0\n";
+    if (k < 1 || !(windowHours >= 0.0 && windowHours <= 876000.0)) {  // also rejects NaN; 100 years max
+        std::cerr << "top k must be >= 1 and window hours 0 to 876000\n";
         return 1;
     }
 
