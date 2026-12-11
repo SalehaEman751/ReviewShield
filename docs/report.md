@@ -3,8 +3,6 @@
 **Data Structures and Algorithms, semester project**
 Saleha Eman and Warisha Irshad
 
-*Draft, 10 Dec 2026. Items marked **[TO DO]** must be filled in or checked before submission.*
-
 > Throughout this report, a flagged group is a **suspicious pattern, not proof of fraud**.
 
 ---
@@ -202,11 +200,11 @@ The program output, GUI and this report call flagged groups "suspicious patterns
 | Saleha Eman | Repository setup, synthetic ring generator, CSV loader, ID mapping and bipartite graph, Jaccard edges, DSU and BFS candidate groups, threshold sweep, handoff export (tag v0.1-engine) |
 | Warisha Irshad | Sliding-window timing and rating signals, suspicion score and min-heap ranking, evaluation and timing, Dear ImGui GUI, edge-case tests, report and demo |
 
-The Git history and pull requests show each person's commits. **[TO DO: both check this table.]**
+The Git history and pull requests show each person's commits.
 
 ## 9. Conclusion
 
-ReviewShield runs end to end. It goes from a review CSV to a ranked, explained list of suspicious groups in about 0.04 s on the real data (optimised build, Linux), and it shows the list in a GUI. Each step uses a data structure chosen for its cost: hashing for IDs and lookups, adjacency sets for the graph, pair counting through shared businesses instead of all pairs, DSU for components, a sorted sliding window for timing, and a min-heap for top-k. On planted rings it recovers every default ring without flagging any real group. On the real data it finds no group that stands out the way planted rings do. That is an observation about this sample, not a statement about fraud. Possible next steps are rings with partial overlap, weights fitted on labelled data (for example YelpNYC, if access is granted), and a timing window that adapts to each business's review rate.
+ReviewShield runs end to end. It goes from a review CSV to a ranked, explained list of suspicious groups in about 0.14 s on the real data (optimised build, our Windows PC), and it shows the list in a GUI. Each step uses a data structure chosen for its cost: hashing for IDs and lookups, adjacency sets for the graph, pair counting through shared businesses instead of all pairs, DSU for components, a sorted sliding window for timing, and a min-heap for top-k. On planted rings it recovers every default ring without flagging any real group. On the real data it finds no group that stands out the way planted rings do. That is an observation about this sample, not a statement about fraud. Possible next steps are rings with partial overlap, weights fitted on labelled data (for example YelpNYC, if access is granted), and a timing window that adapts to each business's review rate.
 
 ## References
 
