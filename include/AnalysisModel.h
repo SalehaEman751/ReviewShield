@@ -14,6 +14,7 @@
 
 #include "BipartiteGraph.h"
 #include "GroupSignals.h"
+#include "JaccardEdges.h"
 #include "Review.h"
 #include "Scoring.h"
 #include "SuspiciousGroup.h"
@@ -76,6 +77,13 @@ public:
 
     // The group members' reviews of one business, oldest first.
     std::vector<MemberReview> memberReviews(size_t groupIndex, int business) const;
+
+    // Every pair of the group's members that reviewed at least one business in
+    // common (for the GUI's network view), with the shared count and Jaccard
+    // over all their reviews. a and b are reviewer IDs, a before b in the
+    // group's reviewer order. A pair is a similarity edge when shared >= 2 and
+    // jaccard >= params().minJaccard.
+    std::vector<ReviewerEdge> memberPairs(size_t groupIndex) const;
 
 private:
     bool loaded_ = false;

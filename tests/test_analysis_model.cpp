@@ -61,6 +61,12 @@ int main() {
             CHECK(mr[0].timestamp <= mr[1].timestamp && mr[1].timestamp <= mr[2].timestamp);
         }
         CHECK(m.memberReviews(99, x1).empty());  // bad group index
+
+        // network view: A, B, C each share X1 and X2 -> 3 pairs, Jaccard 1
+        const std::vector<ReviewerEdge> pairs = m.memberPairs(top);
+        CHECK(pairs.size() == 3);
+        for (const ReviewerEdge &e : pairs) CHECK(e.shared == 2 && near(e.jaccard, 1.0) && e.a != e.b);
+        CHECK(m.memberPairs(99).empty());
     }
 
     // top k limits the table

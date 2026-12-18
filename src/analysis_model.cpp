@@ -80,6 +80,28 @@ bool AnalysisModel::run(const std::string &path, DataKind kind, const RunParams 
     return true;
 }
 
+std::vector<ReviewerEdge> AnalysisModel::memberPairs(size_t groupIndex) const {
+    std::vector<ReviewerEdge> out;
+    if (!loaded_ || groupIndex >= groups_.size()) return out;
+    const std::vector<int> &members = groups_[groupIndex].candidate.reviewers;
+    for (size_t i = 0; i < members.size(); ++i)
+        for (size_t j = i + 1; j < members.size(); ++j) {
+            const std::set<int> &a = graph_.reviewerBusinesses[static_cast<size_t>(members[i])];
+            const std::set<int> &b = graph_.reviewerBusinesses[static_cast<size_t>(members[j])];
+            int shared = 0;
+            for (int x : a)
+                if (b.count(x)) ++shared;
+            if (shared == 0) continue;
+            ReviewerEdge e;
+            e.a = members[i];
+            e.b = members[j];
+            e.shared = shared;
+            e.jaccard = jaccardFromCounts(static_cast<int>(a.size()), static_cast<int>(b.size()), shared);
+            out.push_back(e);
+        }
+    return out;
+}
+
 std::vector<MemberReview> AnalysisModel::memberReviews(size_t groupIndex, int business) const {
     std::vector<MemberReview> out;
     if (!loaded_ || groupIndex >= groups_.size()) return out;

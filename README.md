@@ -157,7 +157,17 @@ g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_edge_cases.cpp src/ana
 
 ### GUI (Dear ImGui + GLFW + OpenGL 3)
 
-A ranked table of suspicious groups and a detail view for the selected group: score breakdown, reason, reviewers, and for each shared business the members' stars and dates. Real and synthetic data are loaded separately and labelled on screen.
+The results are split into five tabs, each with its own charts. Real and synthetic data are loaded separately and labelled on screen.
+
+| Tab | What it shows |
+|---|---|
+| Overview | Six summary tiles; pie charts of groups by score band, by size, and with or without a timing burst; the score distribution |
+| Ranked groups | The ranked table with score, timing and rating bars. Double-click a row (or press Enter) to open it |
+| Group details | One group, with Previous / Next buttons and four sub-tabs: **Score** (score gauge, pie of where the points come from, reason, component table), **Timeline** (each member's review on a time line per shared business, densest window shaded), **Ratings** (stars bar chart, pie of reviews inside the window, each member's stars and dates), **Network** (node graph: the members as a network with their similarity edges, or the reviewer-business graph with one line per review), **Reviewers** |
+| Compare groups | The top 15 groups as stacked bars of their score components (click one to open it), and a pie of what drives the top groups |
+| How scoring works | Pie of the score weights and what each component measures |
+
+Hover any chart or node for exact numbers. Colours: a wine and cream theme (#531B24, #6A2931, #C6B7A2, #E7D8C3, #F3ECE2) with a few muted extra hues for the chart series. The charts are drawn with Dear ImGui's own draw list, so no extra library is needed. The numbers behind them come from `include/ChartData.h` (`src/chart_data.cpp`), which has no GUI code and is tested by `tests/test_chart_data.cpp`. The GUI uses Segoe UI on Windows (DejaVu Sans on Linux) and falls back to Dear ImGui's built-in font if neither is found.
 
 Dear ImGui is included in `third_party/imgui/`, so only GLFW has to be installed. One-time setup: open the **MSYS2 UCRT64** terminal (not Git Bash) and run:
 
@@ -169,11 +179,13 @@ Then build from Git Bash in the project root (about 15 to 30 s, Dear ImGui is co
 
 ```bash
 g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_analysis_model.cpp src/analysis_model.cpp src/scoring.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/test_analysis_model.exe
-g++ -std=c++17 -static -Wall -Wextra -Iinclude -Ithird_party/imgui src/gui_main.cpp src/analysis_model.cpp src/scoring.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp third_party/imgui/imgui.cpp third_party/imgui/imgui_draw.cpp third_party/imgui/imgui_tables.cpp third_party/imgui/imgui_widgets.cpp third_party/imgui/backends/imgui_impl_glfw.cpp third_party/imgui/backends/imgui_impl_opengl3.cpp -o build/reviewshield_gui.exe -lglfw3 -lopengl32 -lgdi32
+g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_chart_data.cpp src/chart_data.cpp src/analysis_model.cpp src/scoring.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/test_chart_data.exe
+./build/test_chart_data.exe
+g++ -std=c++17 -static -Wall -Wextra -Iinclude -Ithird_party/imgui src/gui_main.cpp src/gui_charts.cpp src/chart_data.cpp src/analysis_model.cpp src/scoring.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp third_party/imgui/imgui.cpp third_party/imgui/imgui_draw.cpp third_party/imgui/imgui_tables.cpp third_party/imgui/imgui_widgets.cpp third_party/imgui/backends/imgui_impl_glfw.cpp third_party/imgui/backends/imgui_impl_opengl3.cpp -o build/reviewshield_gui.exe -lglfw3 -lopengl32 -lgdi32
 ./build/reviewshield_gui.exe
 ```
 
-Run it from the project root (it opens `data/reviewshield_clean.csv` first). An optional argument opens another review CSV. On Linux, use `-lglfw -lGL` instead of `-lglfw3 -lopengl32 -lgdi32` and leave out `-static` (there is no static OpenGL library). Design: `docs/design_note_gui.md`.
+Run it from the project root (it opens `data/reviewshield_clean.csv` first). An optional argument opens another review CSV. On Linux, use `-lglfw -lGL` instead of `-lglfw3 -lopengl32 -lgdi32` and leave out `-static` (there is no static OpenGL library). Design: `docs/design_note_gui.md`. Screenshots of every tab: `docs/screenshots/`.
 
 Export candidate groups (real and synthetic are always separate runs; optional third argument sets minJaccard, default 0.7):
 
@@ -195,7 +207,7 @@ The threshold sweep (`src/threshold_sweep_main.cpp`) reproduces the evidence for
 | Jaccard, edges, DSU / BFS, candidate groups | Done (default minJaccard 0.7; DSU and BFS, no DFS) |
 | Sliding window, scoring, ranking | Done (24 h window; initial weights, to be tuned; min-heap top-k) |
 | Evaluation (precision, recall, false positives, timing) | Done (synthetic and real reported separately) |
-| GUI | Done (Dear ImGui: ranked table and detail view) |
+| GUI | Done (Dear ImGui: five tabs with pie charts, bar charts, a review timeline, node graphs, the ranked table and group details) |
 | Edge-case tests, report, demo script | Done (`tests/test_edge_cases.cpp`, `docs/report.md`, `docs/demo_script.md`) |
 | v1.0 tag | Tagged after the finalisation pull request is merged |
 
