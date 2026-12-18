@@ -3,6 +3,8 @@
 **Data Structures and Algorithms, semester project**
 Saleha Eman and Warisha Irshad
 
+*Draft, 10 Dec 2026. Items marked **[TO DO]** must be filled in or checked before submission.*
+
 > Throughout this report, a flagged group is a **suspicious pattern, not proof of fraud**.
 
 ---
@@ -98,7 +100,7 @@ Timing has the largest weight because shared businesses and similar stars occur 
 
 - `rank_groups`: ranked table plus details for each group (shared businesses, stars, burst times).
 - `evaluate` and `benchmark`: evaluation and timing (Section 5).
-- **GUI** (Dear ImGui + GLFW + OpenGL 3): loads real or synthetic data, each with a labelled banner, has sliders for window, minJaccard and k, a ranked table, and a detail view. The detail view shows the score breakdown, the reason, the reviewers, and each member's stars and dates per business. The GUI's logic is in `AnalysisModel`, which is tested without a window. See `docs/screenshots/`.
+- **GUI** (Dear ImGui + GLFW + OpenGL 3): loads real or synthetic data, each with a labelled banner, has sliders for window, minJaccard and k, and splits the results into five tabs. **Overview** has summary tiles, pie charts of groups by score band, size and timing burst, and the score distribution. **Ranked groups** is the ranked table. **Group details** shows one group on four sub-tabs: a score gauge and a pie of the score components with the reason, a timeline of the members' reviews per shared business with the densest window shaded, a stars bar chart with each member's stars and dates, a node graph (the members as a network of similarity edges, or the reviewer-business graph of the group), and the reviewers. **Compare groups** shows the top 15 groups' scores as stacked bars, and **How scoring works** shows the weights as a pie with an explanation of each component. Charts are drawn with Dear ImGui's draw list (no extra library). The GUI's logic is in `AnalysisModel` and `ChartData`, which are tested without a window. See `docs/screenshots/`.
 
 ## 4. Implementation and testing
 
@@ -115,7 +117,8 @@ Nine test programs (each prints `All tests passed.`):
 | `test_group_signals` | sliding window (boundaries, unsorted, zero window), std dev, duplicates |
 | `test_scoring` | components, score values, reason wording, heap vs sort for every k, ties |
 | `test_evaluation` | ground-truth loading, matching rule, precision and recall corner cases |
-| `test_analysis_model` | GUI data side, score breakdown, error handling |
+| `test_analysis_model` | GUI data side, score breakdown, member pairs for the network view, error handling |
+| `test_chart_data` | chart numbers: histogram bins and clamping, group sizes, score bands, burst and star counts, top-k cutoff, time extent |
 | `test_edge_cases` | empty, header-only and all-bad files, CRLF + BOM, 10-member clique, duplicate pairs, chaining, threshold boundaries, NaN or huge settings, ties, repeat runs, DSU = BFS on real data |
 
 The edge-case tests found one bug: a window of NaN or an extremely large number of hours was accepted, and converting it to seconds could overflow. Such values are now rejected.
@@ -158,23 +161,21 @@ Every ring is recovered intact (overlap 1.0): no real reviewer was chained into 
 
 ### 5.5 Run time
 
-Median of 11 runs on the real file (18,640 reviews), measured on our own Windows PC (Intel Core i7-8565U, 1.8 GHz, 16 GB RAM, MSYS2 g++ 14.2, -O2 -static):
+Median of 11 runs on the real file. **[TO DO: replace with numbers from `benchmark` on our own PC and state its CPU.]** Numbers measured on a Linux development machine (Intel Xeon 2.1 GHz, g++ 13, -O2):
 
 | Stage | ms |
 |---|---|
-| Load CSV | 89.8 |
-| Build graph | 10.7 |
-| Jaccard edges | 18.7 |
-| Groups (DSU) | 0.77 |
-| Groups (BFS) | 0.86 |
-| Review index | 7.0 |
-| Signals | 0.73 |
-| Scoring | 0.50 |
-| Top-10 min-heap | 0.005 |
-| Full sort (for comparison) | 0.029 |
-| **Total (DSU path)** | **137.6** |
+| Load CSV | 20.9 |
+| Build graph | 4.5 |
+| Jaccard edges | 9.0 |
+| Groups (DSU) | 0.31 |
+| Review index | 2.9 |
+| Signals | 0.26 |
+| Scoring | 0.14 |
+| Top-10 min-heap | 0.004 |
+| **Total** | **38.2** |
 
-Reading the CSV dominates (about 65% of the total). Everything after the graph takes under 30 ms, and DSU is slightly faster than BFS.
+Reading the CSV dominates. Everything after the graph takes under 10 ms.
 
 ### 5.6 Discussion
 
@@ -200,11 +201,11 @@ The program output, GUI and this report call flagged groups "suspicious patterns
 | Saleha Eman | Repository setup, synthetic ring generator, CSV loader, ID mapping and bipartite graph, Jaccard edges, DSU and BFS candidate groups, threshold sweep, handoff export (tag v0.1-engine) |
 | Warisha Irshad | Sliding-window timing and rating signals, suspicion score and min-heap ranking, evaluation and timing, Dear ImGui GUI, edge-case tests, report and demo |
 
-The Git history and pull requests show each person's commits.
+The Git history and pull requests show each person's commits. **[TO DO: both check this table.]**
 
 ## 9. Conclusion
 
-ReviewShield runs end to end. It goes from a review CSV to a ranked, explained list of suspicious groups in about 0.14 s on the real data (optimised build, our Windows PC), and it shows the list in a GUI. Each step uses a data structure chosen for its cost: hashing for IDs and lookups, adjacency sets for the graph, pair counting through shared businesses instead of all pairs, DSU for components, a sorted sliding window for timing, and a min-heap for top-k. On planted rings it recovers every default ring without flagging any real group. On the real data it finds no group that stands out the way planted rings do. That is an observation about this sample, not a statement about fraud. Possible next steps are rings with partial overlap, weights fitted on labelled data (for example YelpNYC, if access is granted), and a timing window that adapts to each business's review rate.
+ReviewShield runs end to end. It goes from a review CSV to a ranked, explained list of suspicious groups in about 0.04 s on the real data (optimised build, Linux), and it shows the list in a GUI. Each step uses a data structure chosen for its cost: hashing for IDs and lookups, adjacency sets for the graph, pair counting through shared businesses instead of all pairs, DSU for components, a sorted sliding window for timing, and a min-heap for top-k. On planted rings it recovers every default ring without flagging any real group. On the real data it finds no group that stands out the way planted rings do. That is an observation about this sample, not a statement about fraud. Possible next steps are rings with partial overlap, weights fitted on labelled data (for example YelpNYC, if access is granted), and a timing window that adapts to each business's review rate.
 
 ## References
 

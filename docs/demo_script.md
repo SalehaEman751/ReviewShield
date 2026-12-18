@@ -8,9 +8,9 @@ Keep one sentence in mind the whole time: **a flagged group is a suspicious patt
 
 - [ ] `git checkout main && git pull`, and check that `git describe --tags` shows `v1.0`.
 - [ ] Build everything with the README lines (all with `-static`) into `build/`.
-- [ ] Run all 9 tests. Each prints `All tests passed.`
+- [ ] Run all 10 tests. Each prints `All tests passed.`
 - [ ] Open the GUI once (`./build/reviewshield_gui.exe`) to check the window appears.
-- [ ] Open Git Bash in the project root, with a large font. Have `docs/screenshots/gui_real.png` ready in case the GUI fails.
+- [ ] Open Git Bash in the project root, with a large font. Have the screenshots in `docs/screenshots/` ready in case the GUI fails.
 - [ ] Close other windows and turn off notifications.
 
 ## 1. The problem (1 min, S)
@@ -54,10 +54,11 @@ Explain:
 
 Run `./build/reviewshield_gui.exe`.
 
-1. The real data opens first. Point at the **amber banner** ("Exploratory only: there are no fraud labels") and the disclaimer line.
-2. Click rank 1 (group 262). Show the score breakdown (timing 17.5 + rating 20 + Jaccard 15 = 52.5) and the two reviews posted about 13 hours apart. "Two people reviewing the same two places, once within 13 hours of each other, could easily be chance. That's why it's only a pattern."
-3. Click **Load synthetic data**. Point at the **blue banner**. Click rank 1 and scroll the detail view: 8 reviewers, 4 businesses, every review marked `*` inside a few hours.
-4. Move the window slider to 1 and click **Re-run** to show that the timing score changes. Click **Defaults**, then **Re-run**.
+1. The real data opens on the **Overview** tab. Point at the **amber banner** ("Exploratory only: there are no fraud labels") and the disclaimer line. Then the pies: 289 of 301 groups score under 40, none reach 60, 71 % are pairs, and only 7 groups have a timing burst.
+2. Open **Ranked groups** and double-click rank 1 (group 262). On the **Score** sub-tab show the gauge and the pie: timing 17.5 + rating 20 + Jaccard 15 = 52.5. On **Timeline**, the two reviews of one business about 13 hours apart (wine dots). On **Network**, the two members joined by one similarity edge (Jaccard 1.00). "Two people reviewing the same two places, once within 13 hours of each other, could easily be chance. That's why it's only a pattern."
+3. Click **Load synthetic data**. Point at the **blue banner** and the Overview pies: all 8 groups score 60 or more and all have bursts. Open **Group details**, **Timeline**: for each of the 4 businesses, all 8 members posted within a few hours. On **Network**, the 8 members form a complete graph (every pair is an edge); switch to **Reviewers and businesses** to show all 32 reviews inside the window.
+4. Open **Compare groups** and **How scoring works** briefly to show the weights pie.
+5. Move the window slider to 1 and click **Re-run** to show that the timing score changes. Click **Defaults**, then **Re-run**.
 
 ## 6. Evaluation (1.5 min, W)
 
@@ -77,7 +78,7 @@ Then say the honest part:
 
 ## Backup if something fails
 
-- If the GUI does not open, show `docs/screenshots/gui_real.png` and `gui_synthetic.png`, and run `rank_groups` instead.
+- If the GUI does not open, show the screenshots in `docs/screenshots/`, and run `rank_groups` instead.
 - If the build fails on the demo PC, use the `.exe` files from the night before. Keep a copy of `build/` on a USB stick.
 
 ## Likely viva questions
