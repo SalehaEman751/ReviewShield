@@ -2,9 +2,11 @@
 
 **Detecting Coordinated Fake-Review Campaigns**
 
-A C++ Data Structures and Algorithms semester project. ReviewShield analyses reviewer behaviour and relationships (not review text) to find groups of reviewers who may be coordinating to inflate or deflate a business's rating.
+A C++17 Data Structures and Algorithms semester project. ReviewShield looks at reviewer behaviour and relationships (not review text) to find groups of reviewers who may be coordinating to inflate or deflate a business's rating. Current version: **v1.1** (tabbed GUI with charts and node graphs).
 
 > A flagged group is a **suspicious pattern, not proof of fraud**.
+
+![Overview tab](docs/screenshots/gui_real.png)
 
 ## What it does
 
@@ -15,7 +17,7 @@ Given reviews (reviewer, business, rating, timestamp), ReviewShield:
 3. Groups them into candidate groups (DSU / BFS).
 4. Checks rating similarity and posting-time closeness within each group (sliding window).
 5. Gives each group a suspicion score, ranks the groups, and explains why each was flagged.
-6. Shows the results in a C++ GUI.
+6. Shows the results in a tabbed C++ GUI with charts and node graphs.
 
 ## Data structures and algorithms
 
@@ -25,9 +27,23 @@ Given reviews (reviewer, business, rating, timestamp), ReviewShield:
 | Adjacency lists (sets) | Bipartite reviewer–business graph |
 | Jaccard similarity | Overlap between two reviewers' business sets |
 | Sliding window | Reviews posted close together in time |
-| BFS | Explore connected reviewer groups (DFS is optional and not implemented) |
+| BFS | Explore connected reviewer groups |
 | DSU (disjoint set union) | Connected components |
 | Sorting / min-heap | Rank groups, keep top-k |
+
+## Suspicion score
+
+Five components, each in [0, 1], weighted and scaled to 0–100:
+
+| Component | Value | Weight |
+|---|---|---|
+| Timing | per shared business, the share of members who posted inside the densest window (default 24 h), averaged | 0.35 |
+| Rating | per shared business, 1 − (std dev of the members' stars) / 2, averaged | 0.20 |
+| Overlap | average Jaccard between members | 0.15 |
+| Shared businesses | 2 → 0, 6 or more → 1, linear | 0.15 |
+| Group size | pair → 0, 8 or more → 1, linear | 0.15 |
+
+Timing gets the largest weight because co-reviewing the same businesses and giving similar stars both happen naturally, while posting together is the least likely by chance. The weights are initial values chosen from these principles, not fitted to data. Defaults: minJaccard 0.7, window 24 h, flag threshold 60. Every group gets a plain-language reason.
 
 ## Dataset
 
@@ -36,138 +52,54 @@ Given reviews (reviewer, business, rating, timestamp), ReviewShield:
 
 CSV columns: `review_id, user_id, business_id, stars, review_date` (`YYYY-MM-DD HH:MM:SS`).
 
+The raw Yelp JSON files and the SQLite database are **not** in this repository.
+
+## Results (summary)
+
+Precision and recall are measured against **planted synthetic rings only**; the real data has no fraud labels.
+
+- **Synthetic only** (seed 42, 8 rings): precision 1.000, recall 1.000. Ring scores 78.0 to 89.1.
+- **Real only:** 301 candidate groups, highest score 52.5, so no real group is flagged at threshold 60.
+- **Real + planted rings** (combined in memory): precision 1.000, recall 1.000 at threshold 60.
+- **Robustness** (10 seeds × 7 harder ring settings): precision stays 1.000; recall drops to 0.875 when ring members spread their reviews over a week, and to 0.950 for rings of 2–3 members on only 2 businesses.
+
+The planted rings are easy by construction (tight timing, identical business sets), so these numbers show the pipeline works as designed, not how it would do against real campaigns.
+
 **Limitations**
 - The Yelp Open Dataset has no fraud labels, so no real review is claimed to be fake.
-- Same-day reviews of the same business are common in the real data (489 business-days with more than one review, across 171 of the 200 businesses), but candidate-group members almost never post close together (7 of 301 groups at a 24 h window, on one business each). Timing detection is therefore evaluated mainly on synthetic rings.
+- Candidate-group members in the real data almost never post close together, so timing detection is evaluated mainly on synthetic rings.
 - Natural co-reviewing does not imply coordination.
-- Detection quality (precision, recall) is measured against synthetic rings only.
-
-The raw Yelp JSON files and the SQLite database are **not** in this repository.
+- The weights and threshold are chosen from principles, not fitted.
 
 ## Repository structure
 
 ```
 ReviewShield/
-├── data/        reviewshield_clean.csv, synthetic_rings.csv, ground_truth.csv
-├── tools/       ring_generator.cpp
-├── src/         C++ source (loader, graph, similarity, grouping, scoring, GUI)
-├── third_party/ Dear ImGui 1.90.1 (unmodified, MIT licence), used by the GUI
-├── include/     shared headers (Review, CandidateGroup, SuspiciousGroup)
+├── data/        reviewshield_clean.csv, synthetic_rings.csv, ground_truth.csv, exported candidate groups
+├── docs/        screenshots/ (one per GUI tab)
+├── include/     headers (Review, CandidateGroup, Scoring, AnalysisModel, ChartData, GuiCharts, ...)
+├── src/         C++ source (loader, graph, similarity, grouping, signals, scoring, evaluation, GUI)
 ├── tests/       test programs and small test CSVs
-├── docs/        project context document, design notes, report drafts
+├── third_party/ Dear ImGui 1.90.1 (unmodified, MIT licence), used by the GUI
+├── tools/       ring_generator.cpp, evaluation_sweep.sh
 ├── .gitignore
 └── README.md
 ```
 
 ## Build and run
 
-ReviewShield is being developed in C++17. The project currently includes a synthetic ring generator for creating test data.
+All commands run from the project root in **Git Bash** on Windows. You need a C++17 compiler (MSYS2 UCRT g++). Tests print `All tests passed.`
 
-### Prerequisites
-- A C++ compiler supporting C++17 (e.g., GCC / MinGW).
-- A terminal opened in the project root directory.
+**Why `-static`:** with MSYS2 UCRT g++ 14.2 from Git Bash, linking without `-static` failed with `ld returned 116`. With `-static` everything builds and the `.exe` files no longer need the MinGW runtime DLLs on the PATH. It also works with g++ on Linux.
 
-**Why `-static`:** every build line below links statically. With MSYS2 UCRT g++ 14.2 run from Git Bash on Windows, linking without `-static` failed with `ld returned 116`; with `-static` all programs build and give the same results as on Linux. `-static` also works with g++ on Linux. It makes the `.exe` files larger but they no longer need the MinGW runtime DLLs on the PATH.
-
-**Shells:** the run lines use `.\build\name.exe` (PowerShell or cmd). In Git Bash, write `./build/name.exe` instead.
-
-### Build the synthetic ring generator
+To keep the lines short, set this once in your Git Bash window:
 
 ```bash
-g++ -std=c++17 -static -O2 tools/ring_generator.cpp -o build/ring_generator.exe
-```
-
-### Run the generator
-
-```bash
-.\build\ring_generator.exe --seed 42
-```
-
-The generator reads the cleaned review dataset and produces:
-
-- `data/synthetic_rings.csv` — review data containing the generated synthetic rings.
-- `data/ground_truth.csv` — ground-truth labels for evaluating detection results.
-
-The seed can be changed to generate a different set of synthetic rings while keeping results reproducible for the same seed.
-
-**Note:** The first-half engine (loader, graph, Jaccard edges, candidate groups, export) is complete. Timing and rating signals, scoring, the ranked command-line output, the evaluation programs and the GUI (ranked table and detail view) are in place.
-
-### Build and run the first-half engine
-
-Run from the project root. Tests print `All tests passed.`
-
-```bash
-g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_csv_loader.cpp src/csv_loader.cpp -o build/test_csv_loader.exe
-g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_bipartite_graph.cpp src/bipartite_graph.cpp -o build/test_bipartite_graph.exe
-g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_jaccard_edges.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp -o build/test_jaccard_edges.exe
-g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_candidate_groups.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp -o build/test_candidate_groups.exe
-```
-
-### Build and run the timing, rating and scoring stage
-
-Tests (print `All tests passed.`):
-
-```bash
-g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_group_signals.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp -o build/test_group_signals.exe
-g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_scoring.cpp src/scoring.cpp -o build/test_scoring.exe
-```
-
-Signal summary and ranked command-line output (real and synthetic are always separate runs). `signals_stats` takes optional window hours (default 24) and minJaccard; `rank_groups` takes optional top k (default 10), window hours and minJaccard:
-
-```bash
-g++ -std=c++17 -static -Wall -Wextra -Iinclude src/signals_stats_main.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/signals_stats.exe
-g++ -std=c++17 -static -Wall -Wextra -Iinclude src/rank_groups_main.cpp src/scoring.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/rank_groups.exe
-.\build\signals_stats.exe data/reviewshield_clean.csv 24
-.\build\rank_groups.exe data/reviewshield_clean.csv 10
-.\build\rank_groups.exe data/synthetic_rings.csv 10
-```
-
-Design, formula and measured results: `docs/design_note_signals.md`. A ranked group is a suspicious pattern, not proof of fraud.
-
-### Evaluation (Phase 5)
-
-Only the evaluation code reads `data/ground_truth.csv`. Results are always labelled: synthetic only, real only, or real plus planted synthetic rings (combined in memory; the files stay separate). Default flag threshold: score 60.
-
-```bash
-g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_evaluation.cpp src/evaluation.cpp -o build/test_evaluation.exe
-g++ -std=c++17 -static -Wall -Wextra -Iinclude src/evaluate_main.cpp src/evaluation.cpp src/scoring.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/evaluate.exe
-g++ -std=c++17 -static -O2 -Wall -Wextra -Iinclude src/benchmark_main.cpp src/scoring.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/benchmark.exe
-.\build\evaluate.exe synthetic data/synthetic_rings.csv data/ground_truth.csv
-.\build\evaluate.exe real data/reviewshield_clean.csv
-.\build\evaluate.exe planted data/reviewshield_clean.csv data/synthetic_rings.csv data/ground_truth.csv
-.\build\benchmark.exe data/reviewshield_clean.csv 11
-```
-
-Robustness over 10 generator seeds and harder ring settings (Git Bash; needs `build/ring_generator.exe` and `build/evaluate.exe`; writes only to `build/eval/`):
-
-```bash
-bash tools/evaluation_sweep.sh
-```
-
-Method, results and limitations: `docs/design_note_evaluation.md`. Flagged groups are suspicious patterns, not proof of fraud.
-
-### Edge-case tests
-
-Whole-pipeline edge cases (empty and malformed files, CRLF and BOM, cliques, duplicates, boundary settings, ties). Run from the project root:
-
-```bash
-g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_edge_cases.cpp src/analysis_model.cpp src/evaluation.cpp src/scoring.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/test_edge_cases.exe
-./build/test_edge_cases.exe
+mkdir -p build
+L="src/scoring.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp"
 ```
 
 ### GUI (Dear ImGui + GLFW + OpenGL 3)
-
-The results are split into five tabs, each with its own charts. Real and synthetic data are loaded separately and labelled on screen.
-
-| Tab | What it shows |
-|---|---|
-| Overview | Six summary tiles; pie charts of groups by score band, by size, and with or without a timing burst; the score distribution |
-| Ranked groups | The ranked table with score, timing and rating bars. Double-click a row (or press Enter) to open it |
-| Group details | One group, with Previous / Next buttons and four sub-tabs: **Score** (score gauge, pie of where the points come from, reason, component table), **Timeline** (each member's review on a time line per shared business, densest window shaded), **Ratings** (stars bar chart, pie of reviews inside the window, each member's stars and dates), **Network** (node graph: the members as a network with their similarity edges, or the reviewer-business graph with one line per review), **Reviewers** |
-| Compare groups | The top 15 groups as stacked bars of their score components (click one to open it), and a pie of what drives the top groups |
-| How scoring works | Pie of the score weights and what each component measures |
-
-Hover any chart or node for exact numbers. Colours: a wine and cream theme (#531B24, #6A2931, #C6B7A2, #E7D8C3, #F3ECE2) with a few muted extra hues for the chart series. The charts are drawn with Dear ImGui's own draw list, so no extra library is needed. The numbers behind them come from `include/ChartData.h` (`src/chart_data.cpp`), which has no GUI code and is tested by `tests/test_chart_data.cpp`. The GUI uses Segoe UI on Windows (DejaVu Sans on Linux) and falls back to Dear ImGui's built-in font if neither is found.
 
 Dear ImGui is included in `third_party/imgui/`, so only GLFW has to be installed. One-time setup: open the **MSYS2 UCRT64** terminal (not Git Bash) and run:
 
@@ -175,27 +107,104 @@ Dear ImGui is included in `third_party/imgui/`, so only GLFW has to be installed
 pacman -S --needed mingw-w64-ucrt-x86_64-glfw
 ```
 
-Then build from Git Bash in the project root (about 15 to 30 s, Dear ImGui is compiled in) and run:
+Then build (about 15 to 30 s) and run from Git Bash:
 
 ```bash
-g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_analysis_model.cpp src/analysis_model.cpp src/scoring.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/test_analysis_model.exe
-g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_chart_data.cpp src/chart_data.cpp src/analysis_model.cpp src/scoring.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/test_chart_data.exe
-./build/test_chart_data.exe
-g++ -std=c++17 -static -Wall -Wextra -Iinclude -Ithird_party/imgui src/gui_main.cpp src/gui_charts.cpp src/chart_data.cpp src/analysis_model.cpp src/scoring.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp third_party/imgui/imgui.cpp third_party/imgui/imgui_draw.cpp third_party/imgui/imgui_tables.cpp third_party/imgui/imgui_widgets.cpp third_party/imgui/backends/imgui_impl_glfw.cpp third_party/imgui/backends/imgui_impl_opengl3.cpp -o build/reviewshield_gui.exe -lglfw3 -lopengl32 -lgdi32
+g++ -std=c++17 -static -Wall -Wextra -Iinclude -Ithird_party/imgui src/gui_main.cpp src/gui_charts.cpp src/chart_data.cpp src/analysis_model.cpp $L third_party/imgui/imgui.cpp third_party/imgui/imgui_draw.cpp third_party/imgui/imgui_tables.cpp third_party/imgui/imgui_widgets.cpp third_party/imgui/backends/imgui_impl_glfw.cpp third_party/imgui/backends/imgui_impl_opengl3.cpp -o build/reviewshield_gui.exe -lglfw3 -lopengl32 -lgdi32
 ./build/reviewshield_gui.exe
 ```
 
-Run it from the project root (it opens `data/reviewshield_clean.csv` first). An optional argument opens another review CSV. On Linux, use `-lglfw -lGL` instead of `-lglfw3 -lopengl32 -lgdi32` and leave out `-static` (there is no static OpenGL library). Design: `docs/design_note_gui.md`. Screenshots of every tab: `docs/screenshots/`.
+It opens `data/reviewshield_clean.csv` first; an optional argument opens another review CSV. On Linux, use `-lglfw -lGL` instead of `-lglfw3 -lopengl32 -lgdi32` and leave out `-static`.
 
-Export candidate groups (real and synthetic are always separate runs; optional third argument sets minJaccard, default 0.7):
+Real and synthetic data are loaded separately and labelled on screen. Sliders set the window, minJaccard and top k. The results are split into five tabs:
+
+| Tab | What it shows |
+|---|---|
+| **Overview** | Six summary tiles; pie charts of groups by score band, by size, and with or without a timing burst; the score histogram |
+| **Ranked groups** | The ranked table with score, timing and rating bars. Double-click a row (or press Enter) to open it |
+| **Group details** | One group, with Previous / Next and five sub-tabs: **Score** (gauge, pie of where the points come from, reason), **Timeline** (each member's reviews per shared business, densest window shaded), **Ratings** (stars bar chart, each member's stars and dates), **Network** (node graphs, below), **Reviewers** |
+| **Compare groups** | The top 15 groups as stacked bars of their score components (click one to open it), and a pie of what drives the top groups |
+| **How scoring works** | Pie of the score weights and what each component measures |
+
+The **Network** sub-tab has two node graphs:
+- **Reviewer network:** each member is a node on a circle. A solid wine line joins two reviewers who share 2 or more businesses with Jaccard at or above the slider value (thicker means higher). Weaker links are dashed grey. A table of every pair sits beside it.
+- **Reviewers and businesses:** reviewers on the left, the businesses they reviewed on the right. A rose line means that review falls inside the burst window.
+
+Hover any chart, node or line for exact numbers. Theme: wine and cream (#531B24, #6A2931, #C6B7A2, #E7D8C3, #F3ECE2) with a few muted extra hues for the chart series. Charts are drawn with Dear ImGui's own draw list, so no extra library is needed. The GUI's logic lives in `AnalysisModel` and `ChartData`, which have no GUI code and are tested without a window. Font: Segoe UI on Windows, DejaVu Sans on Linux, with Dear ImGui's built-in font as a fallback.
+
+| | |
+|---|---|
+| ![Ranked groups](docs/screenshots/gui_ranked.png) | ![Group details](docs/screenshots/gui_details.png) |
+| ![Reviewer network](docs/screenshots/gui_network.png) | ![Reviewers and businesses](docs/screenshots/gui_bipartite.png) |
+| ![Ratings](docs/screenshots/gui_ratings.png) | ![Compare groups](docs/screenshots/gui_compare.png) |
+
+### Tests
 
 ```bash
-g++ -std=c++17 -static -Wall -Wextra -Iinclude src/export_groups_main.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/export_groups.exe
-.\build\export_groups.exe data/reviewshield_clean.csv data/candidate_groups_real
-.\build\export_groups.exe data/synthetic_rings.csv data/candidate_groups_synthetic
+g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_csv_loader.cpp src/csv_loader.cpp -o build/test_csv_loader.exe
+g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_bipartite_graph.cpp src/bipartite_graph.cpp -o build/test_bipartite_graph.exe
+g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_jaccard_edges.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp -o build/test_jaccard_edges.exe
+g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_candidate_groups.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp -o build/test_candidate_groups.exe
+g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_group_signals.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp -o build/test_group_signals.exe
+g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_scoring.cpp src/scoring.cpp -o build/test_scoring.exe
+g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_evaluation.cpp src/evaluation.cpp -o build/test_evaluation.exe
+g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_analysis_model.cpp src/analysis_model.cpp $L -o build/test_analysis_model.exe
+g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_chart_data.cpp src/chart_data.cpp src/analysis_model.cpp $L -o build/test_chart_data.exe
+g++ -std=c++17 -static -Wall -Wextra -Iinclude tests/test_edge_cases.cpp src/analysis_model.cpp src/evaluation.cpp $L -o build/test_edge_cases.exe
+for t in build/test_*.exe; do echo "$t"; ./"$t"; done
 ```
 
-The threshold sweep (`src/threshold_sweep_main.cpp`) reproduces the evidence for the 0.7 default. Algorithms and complexity: `docs/design_note_candidate_groups.md`. Candidate groups are suspicious patterns, not proof of fraud.
+`test_edge_cases` covers the whole pipeline: empty and malformed files, CRLF and BOM, cliques, duplicates, boundary settings and ties.
+
+### Synthetic ring generator
+
+```bash
+g++ -std=c++17 -static -O2 tools/ring_generator.cpp -o build/ring_generator.exe
+./build/ring_generator.exe --seed 42
+```
+
+Reads the cleaned dataset and writes `data/synthetic_rings.csv` and `data/ground_truth.csv`. The same seed always gives the same rings.
+
+### Command-line tools
+
+Real and synthetic data are always separate runs.
+
+```bash
+# Candidate groups export (optional third argument: minJaccard, default 0.7)
+g++ -std=c++17 -static -Wall -Wextra -Iinclude src/export_groups_main.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/export_groups.exe
+./build/export_groups.exe data/reviewshield_clean.csv data/candidate_groups_real
+./build/export_groups.exe data/synthetic_rings.csv data/candidate_groups_synthetic
+
+# Timing and rating signal summary (optional: window hours, minJaccard)
+g++ -std=c++17 -static -Wall -Wextra -Iinclude src/signals_stats_main.cpp src/group_signals.cpp src/candidate_groups.cpp src/jaccard_edges.cpp src/bipartite_graph.cpp src/csv_loader.cpp -o build/signals_stats.exe
+./build/signals_stats.exe data/reviewshield_clean.csv 24
+
+# Ranked groups (optional: top k, window hours, minJaccard)
+g++ -std=c++17 -static -Wall -Wextra -Iinclude src/rank_groups_main.cpp $L -o build/rank_groups.exe
+./build/rank_groups.exe data/reviewshield_clean.csv 10
+./build/rank_groups.exe data/synthetic_rings.csv 10
+```
+
+`src/threshold_sweep_main.cpp` reproduces the evidence for the 0.7 minJaccard default.
+
+### Evaluation and benchmark
+
+Only the evaluation code reads `data/ground_truth.csv`. Results are labelled synthetic only, real only, or real plus planted rings (combined in memory; the files stay separate).
+
+```bash
+g++ -std=c++17 -static -Wall -Wextra -Iinclude src/evaluate_main.cpp src/evaluation.cpp $L -o build/evaluate.exe
+g++ -std=c++17 -static -O2 -Wall -Wextra -Iinclude src/benchmark_main.cpp $L -o build/benchmark.exe
+./build/evaluate.exe synthetic data/synthetic_rings.csv data/ground_truth.csv
+./build/evaluate.exe real data/reviewshield_clean.csv
+./build/evaluate.exe planted data/reviewshield_clean.csv data/synthetic_rings.csv data/ground_truth.csv
+./build/benchmark.exe data/reviewshield_clean.csv 11
+```
+
+Robustness over 10 generator seeds and harder ring settings (needs `build/ring_generator.exe` and `build/evaluate.exe`; writes only to `build/eval/`):
+
+```bash
+bash tools/evaluation_sweep.sh
+```
 
 ## Project status
 
@@ -204,21 +213,19 @@ The threshold sweep (`src/threshold_sweep_main.cpp`) reproduces the evidence for
 | Dataset extraction and duplicate cleaning | Done |
 | Synthetic ring generator | Done |
 | CSV loader, bipartite graph | Done |
-| Jaccard, edges, DSU / BFS, candidate groups | Done (default minJaccard 0.7; DSU and BFS, no DFS) |
-| Sliding window, scoring, ranking | Done (24 h window; initial weights, to be tuned; min-heap top-k) |
+| Jaccard, edges, DSU / BFS, candidate groups | Done (default minJaccard 0.7) |
+| Sliding window, scoring, ranking | Done (24 h window, min-heap top-k) |
 | Evaluation (precision, recall, false positives, timing) | Done (synthetic and real reported separately) |
-| GUI | Done (Dear ImGui: five tabs with pie charts, bar charts, a review timeline, node graphs, the ranked table and group details) |
-| Edge-case tests, report, demo script | Done (`tests/test_edge_cases.cpp`, `docs/report.md`, `docs/demo_script.md`) |
-| v1.0 tag | Tagged after the finalisation pull request is merged |
+| Edge-case tests | Done |
+| GUI | Done: five tabs, pie and bar charts, timeline, node graphs, wine and cream theme |
+| Releases | `v0.1-engine`, `v1.0`, `v1.1` (tabbed GUI with charts) |
 
 ## Team and work split
 
 | Person | Responsibility |
 |---|---|
 | Saleha Eman | First half: repo setup, ring generator, CSV loader, graph, Jaccard, DSU / BFS, candidate groups |
-| Warisha Irshad | Second half: sliding window, scoring and ranking, evaluation, GUI, testing, final documentation |
-
-Full context, decisions and roadmap: [`docs/ReviewShield_Project_Context.docx`](docs/ReviewShield_Project_Context.docx). Report draft: [`docs/report.md`](docs/report.md). Demo script: [`docs/demo_script.md`](docs/demo_script.md).
+| Warisha Irshad | Second half: sliding window, scoring and ranking, evaluation, GUI, testing, documentation |
 
 ## Git workflow
 
@@ -226,7 +233,7 @@ Full context, decisions and roadmap: [`docs/ReviewShield_Project_Context.docx`](
 - One branch per task: `feature/<task>` (for example `feature/csv-loader`).
 - Every branch is merged through a pull request reviewed by the other team member.
 - Small commits with clear messages.
-- Milestone tags: `v0.1-engine` (first half handed over), `v1.0` (final demo).
+- Milestone tags: `v0.1-engine` (first half handed over), `v1.0` (final demo), `v1.1` (tabbed GUI with charts).
 
 ## References
 
